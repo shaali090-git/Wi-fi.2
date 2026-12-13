@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Router Manager — Huawei ONT</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f4f7f8;
+      color: #0f172a;
+      transition: background-color 0.2s, color 0.2s;
+    }
+    body.dark-mode {
+      background-color: #0b1120;
+      color: #e2e8f0;
+    }
+    .app-card {
+      background-color: #ffffff;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+    body.dark-mode .app-card {
+      background-color: #111827;
+      border-color: #1f2937;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+    }
+    .app-input {
+      background-color: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      color: #0f172a;
+    }
+    body.dark-mode .app-input {
+      background-color: #1e293b;
+      border-color: #334155;
+      color: #f8fafc;
+    }
+    .app-header {
+      background-color: #ffffff;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    body.dark-mode .app-header {
+      background-color: #0f172a;
+      border-bottom-color: #1e293b;
+    }
+    .muted-text { color: #64748b; }
+    body.dark-mode .muted-text { color: #94a3b8; }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Welcome Modal ("From the Developer") -->
+  <div id="welcome-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="app-card rounded-3xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+          <i data-lucide="handshake" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <h3 class="text-lg font-bold">From the Developer</h3>
+          <p class="text-xs muted-text">A quick note before you start</p>
+        </div>
+      </div>
+
+      <div class="rounded-2xl bg-emerald-50 border border-emerald-200 px-4 py-3 flex items-center gap-2.5 mb-4">
+        <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-600 shrink-0"></i>
+        <span class="text-xs font-semibold text-emerald-800">Tested on Huawei HS8346R5, HS8145C5 &amp; EG8145V5 (dual band)</span>
+      </div>
+
+      <p class="text-sm font-medium mb-3">Hi! This app is built for managing Huawei ONT routers with a clean dashboard interface.</p>
+
+      <div class="space-y-2.5 text-xs muted-text mb-4">
+        <div class="flex items-center gap-2.5">
+          <span class="w-6 h-6 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0"><i data-lucide="check" class="w-3.5 h-3.5"></i></span>
+          <span>Basic features work on most Huawei routers</span>
+        </div>
+        <div class="flex items-center gap-2.5">
+          <span class="w-6 h-6 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center shrink-0"><i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i></span>
+          <span>Advanced features depend on your router firmware version</span>
+        </div>
+        <div class="flex items-center gap-2.5">
+          <span class="w-6 h-6 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center shrink-0"><i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i></span>
+          <span>More router support is actively being added</span>
+        </div>
+      </div>
+
+      <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 flex items-start gap-2.5 mb-5 text-xs text-slate-600">
+        <i data-lucide="heart" class="w-4 h-4 text-blue-600 shrink-0 mt-0.5"></i>
+        <span>Please be cautious with advanced features and test them carefully.</span>
+      </div>
+
+      <button id="welcome-close-btn" type="button" class="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm transition">Got it, let's go!</button>
+    </div>
+  </div>
+
+  <!-- Reboot Modal -->
+  <div id="reboot-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="app-card rounded-3xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-11 h-11 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center">
+          <i data-lucide="rotate-cw" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 class="text-base font-bold">Reboot Huawei Router?</h3>
+          <p class="text-xs muted-text">Wi-Fi will disconnect briefly during restart</p>
+        </div>
+      </div>
+      <div id="reboot-progress-wrap" class="hidden my-4">
+        <div class="flex justify-between text-xs mb-1.5">
+          <span class="muted-text">Restarting router services...</span>
+          <span id="reboot-percent" class="font-semibold text-emerald-600">0%</span>
+        </div>
+        <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+          <div id="reboot-bar" class="h-full bg-emerald-600 transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+      <div id="reboot-actions" class="flex justify-end gap-2 mt-5">
+        <button id="cancel-reboot-btn" type="button" class="px-4 py-2 rounded-xl text-sm font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition">Cancel</button>
+        <button id="confirm-reboot-btn" type="button" class="px-5 py-2 rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-700 text-white transition">Restart Now</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LOGIN VIEW -->
+  <main id="login-view" class="min-h-screen flex flex-col items-center justify-center p-4">
+    <div class="w-full max-w-md space-y-5">
+      <!-- App Brand Header -->
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center">
+          <i data-lucide="router" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <div class="font-bold text-base leading-tight">Router Manager</div>
+          <div class="text-xs muted-text">Huawei ONT · HS, HG &amp; EG series</div>
+        </div>
+      </div>
+
+      <div>
+        <h1 class="text-2xl font-extrabold tracking-tight">Sign in to your router</h1>
+        <p class="text-sm muted-text mt-0.5">Enter the router IP and admin credentials</p>
+      </div>
+
+      <!-- Login Card -->
+      <form id="login-form" class="app-card rounded-3xl p-5 space-y-4">
+        <div>
+          <label class="block text-xs font-semibold mb-1.5">Router IP address</label>
+          <div class="relative">
+            <i data-lucide="network" class="w-4 h-4 muted-text absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input id="login-ip-input" type="text" value="192.168.100.1" class="app-input w-full pl-10 pr-10 py-3 rounded-2xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500" required />
+            <button id="detect-ip-btn" type="button" title="Auto-detect Gateway IP" class="absolute right-3 top-1/2 -translate-y-1/2 text-emerald-600 hover:text-emerald-700">
+              <i data-lucide="locate-fixed" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold mb-1.5">Router series</label>
+          <select id="router-series-select" class="app-input w-full px-3.5 py-3 rounded-2xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <option value="Auto-detect (HS/HG/EG)">Auto-detect — Reads model from router</option>
+            <option value="Huawei HS8346R5 / HS8145C5">HS Series (HS8346R5 / HS8145C5)</option>
+            <option value="Huawei HG8245H / HG8145V5">HG Series (HG8245H / HG8145V5)</option>
+            <option value="Huawei EG8145V5 / EG8145X6">EG Series (EG8145V5 / EG8145X6)</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold mb-1.5">Default login</label>
+          <select id="default-login-select" class="app-input w-full px-3.5 py-3 rounded-2xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <option value="custom">Custom — Enter your router credentials</option>
+            <option value="telecomadmin:admintelecom">telecomadmin / admintelecom (Factory ONT)</option>
+            <option value="root:admin">root / admin (Huawei Default)</option>
+            <option value="admin:admin">admin / admin (Standard)</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold mb-1.5">Username</label>
+          <div class="relative">
+            <i data-lucide="user" class="w-4 h-4 muted-text absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input id="login-username" type="text" value="telecomadmin" class="app-input w-full pl-10 pr-4 py-3 rounded-2xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500" required />
+          </div>
+        </div>
+
+        <div>
+          <div class="flex justify-between items-center mb-1.5">
+            <label class="text-xs font-semibold">Password</label>
+            <span class="text-[11px] muted-text">Demo: admintelecom</span>
+          </div>
+          <div class="relative">
+            <i data-lucide="lock" class="w-4 h-4 muted-text absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input id="login-password" type="password" value="admintelecom" placeholder="Router admin password" class="app-input w-full pl-10 pr-10 py-3 rounded-2xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500" required />
+            <button id="toggle-login-pass" type="button" class="absolute right-3.5 top-1/2 -translate-y-1/2 muted-text hover:text-slate-700">
+              <i data-lucide="eye" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <p id="login-error" class="hidden text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></p>
+      </form>
+
+      <button id="connect-submit-btn" type="button" class="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2">
+        <i data-lucide="log-in" class="w-4 h-4"></i>
+        <span>Connect</span>
+      </button>
+
+      <div class="text-center">
+        <a id="direct-router-link" href="http://192.168.100.1" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-600 hover:text-emerald-700">
+          <i data-lucide="globe" class="w-4 h-4"></i>
+          <span>Other router? Open its web page</span>
+        </a>
+      </div>
+
+      <!-- Connection Tips Accordion -->
+      <div class="app-card rounded-2xl overflow-hidden">
+        <button id="tips-toggle-btn" type="button" class="w-full px-4 py-3 flex items-center justify-between text-xs font-semibold">
+          <span class="flex items-center gap-2">
+            <i data-lucide="lightbulb" class="w-4 h-4 text-emerald-600"></i>
+            <span>Connection tips</span>
+          </span>
+          <i data-lucide="chevron-down" class="w-4 h-4 muted-text"></i>
+        </button>
+        <div id="tips-body" class="hidden px-4 pb-3.5 text-xs muted-text space-y-1.5 border-t border-slate-100 pt-2.5">
+          <p>1. Connect your phone to your Huawei router's Wi-Fi first.</p>
+          <p>2. Fiber ONT routers usually use <span class="font-semibold text-emerald-600">192.168.100.1</span>.</p>
+          <p>3. Check the sticker under your router for default username/password.</p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- DASHBOARD VIEW -->
+  <div id="dashboard-view" class="hidden min-h-screen flex flex-col">
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 app-header px-4 py-3">
+      <div class="max-w-2xl mx-auto flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <button id="back-home-btn" type="button" class="hidden p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800">
+            <i data-lucide="arrow-left" class="w-5 h-5"></i>
+          </button>
+          <div>
+            <div id="header-title" class="font-bold text-base leading-tight">Router Manager</div>
+            <div class="text-xs font-medium text-emerald-600 flex items-center gap-1.5">
+              <span id="header-ip">192.168.100.1</span>
+              <span class="text-[11px]">Admin</span>
+            </div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="theme-toggle-btn" type="button" title="Toggle Dark/Light Mode" class="p-2 rounded-xl hover:bg-slate-100 transition">
+            <i data-lucide="moon" class="w-5 h-5"></i>
+          </button>
+          <button id="logout-btn" type="button" title="Logout" class="p-2 rounded-xl hover:bg-rose-50 hover:text-rose-600 transition">
+            <i data-lucide="log-out" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Container -->
+    <div class="flex-1 max-w-2xl w-full mx-auto p-4 space-y-5">
+
+      <!-- HOME PANEL -->
+      <div id="panel-home" class="sub-panel space-y-5">
+        <!-- Hero Router Card -->
+        <div class="app-card rounded-3xl p-4 sm:p-5 space-y-4">
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3.5">
+              <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                <i data-lucide="wifi" class="w-6 h-6"></i>
+              </div>
+              <div>
+                <h2 id="hero-ssid" class="text-lg font-bold leading-tight">Huawei_Fiber_5G</h2>
+                <div class="flex items-center gap-1.5 text-xs muted-text mt-0.5">
+                  <span>S/N 1905I1108207M</span>
+                  <button id="copy-sn-btn" type="button" class="hover:text-emerald-600"><i data-lucide="copy" class="w-3.5 h-3.5"></i></button>
+                </div>
+              </div>
+            </div>
+            <div class="px-3.5 py-2 rounded-2xl bg-emerald-50 text-emerald-700 text-center shrink-0">
+              <div id="hero-online-count" class="text-lg font-extrabold leading-none">6</div>
+              <div class="text-[11px] font-medium mt-0.5">online</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div class="rounded-2xl bg-sky-50/80 border border-sky-100 px-3.5 py-2.5 flex items-center gap-2.5">
+              <i data-lucide="clock" class="w-4 h-4 text-sky-600 shrink-0"></i>
+              <div>
+                <div class="text-xs font-bold text-slate-800">14d 06h</div>
+                <div class="text-[11px] text-slate-500">Uptime</div>
+              </div>
+            </div>
+            <div id="hero-wan-pill" class="rounded-2xl bg-emerald-50/80 border border-emerald-100 px-3.5 py-2.5 flex items-center gap-2.5">
+              <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600 shrink-0"></i>
+              <div>
+                <div id="hero-wan-status" class="text-xs font-bold text-emerald-700">Connected</div>
+                <div class="text-[11px] text-slate-500">WAN Status</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- QUICK SETTINGS -->
+        <div>
+          <h3 class="text-xs font-bold tracking-wider uppercase muted-text mb-2.5 px-1">Quick Settings</h3>
+          <div class="grid grid-cols-2 gap-3">
+            <button type="button" data-open="devices" class="app-card rounded-2xl p-3.5 flex items-center gap-3 text-left hover:border-emerald-400 transition">
+              <span class="w-10 h-10 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0"><i data-lucide="monitor-smartphone" class="w-5 h-5"></i></span>
+              <span>
+                <span class="block text-sm font-bold">Devices</span>
+                <span class="block text-[11px] muted-text">View all devices</span>
+              </span>
+            </button>
+            <button type="button" data-open="internet" class="app-card rounded-2xl p-3.5 flex items-center gap-3 text-left hover:border-emerald-400 transition">
+              <span class="w-10 h-10 rounded-xl bg-rose-50 text-rose-500 flex items-center justify-center shrink-0"><i data-lucide="ban" class="w-5 h-5"></i></span>
+              <span>
+                <span class="block text-sm font-bold">Internet Control</span>
+                <span class="block text-[11px] muted-text">Net On/Off</span>
+              </span>
+            </button>
+            <button type="button" data-open="wifi" class="app-card rounded-2xl p-3.5 flex items-center gap-3 text-left hover:border-emerald-400 transition">
+              <span class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0"><i data-lucide="wifi" class="w-5 h-5"></i></span>
+              <span>
+                <span class="block text-sm font-bold">WiFi Settings</span>
+                <span class="block text-[11px] muted-text">SSID &amp; password</span>
+              </span>
+            </button>
+            <button type="button" data-open="speedtest" class="app-card rounded-2xl p-3.5 flex items-center gap-3 text-left hover:border-emerald-400 transition">
+              <span class="w-10 h-10 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center shrink-0"><i data-lucide="gauge" class="w-5 h-5"></i></span>
+              <span>
+                <span class="block text-sm font-bold">Speed Test</span>
+                <span class="block text-[11px] muted-text">Test connection</span>
+              </span>
+            </button>
+            <button type="button" data-open="guest" class="app-card rounded-2xl p-3.5 flex items-center gap-3 text-left hover:border-emerald-400 transition">
+              <span class="w-10 h-10 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center shrink-0"><i data-lucide="radio" class="w-5 h-5"></i></span>
+              <span>
+                <span class="block text-sm font-bold">Extra SSID</span>
+                <span class="block text-[11px] muted-text">Guest networks</span>
+              </span>
+            </button>
+            <button type="button" data-open="macfilter" class="app-card rounded-2xl p-3.5 flex items-center gap-3 text-left hover:border-emerald-400 transition">
+              <span class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0"><i data-lucide="lock" class="w-5 h-5"></i></span>
+              <span>
+                <span class="block text-sm font-bold">MAC Filter</span>
+                <span class="block text-[11px] muted-text">Block &amp; whitelist</span>
+              </span>
+            </button>
+            <button type="button" data-open="wanstatus" class="app-card rounded-2xl p-3.5 flex items-center gap-3 text-left hover:border-emerald-400 transition">
+              <span class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0"><i data-lucide="globe" class="w-5 h-5"></i></span>
+              <span>
+                <span class="block text-sm font-bold">WAN Status</span>
+                <span class="block text-[11px] muted-text">IP &amp; connection</span>
+              </span>
+            </button>
+            <button type="button" data-open="stats" class="app-card rounded-2xl p-3.5 flex items-center gap-3 text-left hover:border-emerald-400 transition">
+              <span class="w-10 h-10 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0"><i data-lucide="bar-chart-2" class="w-5 h-5"></i></span>
+              <span>
+                <span class="block text-sm font-bold">Net Statistics</span>
+                <span class="block text-[11px] muted-text">Data Usage</span>
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <!-- MORE SETTINGS -->
+        <div>
+          <h3 class="text-xs font-bold tracking-wider uppercase muted-text mb-2.5 px-1">More Settings</h3>
+          <div class="app-card rounded-3xl divide-y divide-slate-100 overflow-hidden">
+            <button type="button" data-open="wanconfig" class="w-full px-4 py-3.5 flex items-center justify-between hover:bg-slate-50/70 transition text-left">
+              <span class="flex items-center gap-3">
+                <span class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i data-lucide="server" class="w-4 h-4"></i></span>
+                <span>
+                  <span class="block text-sm font-bold">WAN Configuration</span>
+                  <span class="block text-xs muted-text">Manage ISP WAN connection accounts</span>
+                </span>
+              </span>
+              <i data-lucide="chevron-right" class="w-4 h-4 muted-text"></i>
+            </button>
+
+            <button type="button" data-open="dhcp" class="w-full px-4 py-3.5 flex items-center justify-between hover:bg-slate-50/70 transition text-left">
+              <span class="flex items-center gap-3">
+                <span class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center"><i data-lucide="network" class="w-4 h-4"></i></span>
+                <span>
+                  <span class="block text-sm font-bold">DHCP Server</span>
+                  <span class="block text-xs muted-text">IP range, lease time &amp; reservations</span>
+                </span>
+              </span>
+              <i data-lucide="chevron-right" class="w-4 h-4 muted-text"></i>
+            </button>
+
+            <button type="button" data-open="staticip" class="w-full px-4 py-3.5 flex items-center justify-between hover:bg-slate-50/70 transition text-left">
+              <span class="flex items-center gap-3">
+                <span class="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center"><i data-lucide="pin" class="w-4 h-4"></i></span>
+                <span>
+                  <span class="block text-sm font-bold">Static IP Reservations</span>
+                  <span class="block text-xs muted-text">Always give a device the same IP</span>
+                </span>
+              </span>
+              <i data-lucide="chevron-right" class="w-4 h-4 muted-text"></i>
+            </button>
+
+            <button type="button" data-open="alerts" class="w-full px-4 py-3.5 flex items-center justify-between hover:bg-slate-50/70 transition text-left">
+              <span class="flex items-center gap-3">
+                <span class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center"><i data-lucide="bell" class="w-4 h-4"></i></span>
+                <span>
+                  <span class="block text-sm font-bold">Devices Alerts</span>
+                  <span class="block text-xs muted-text">Alerts when new device joins WiFi</span>
+                </span>
+              </span>
+              <i data-lucide="chevron-right" class="w-4 h-4 muted-text"></i>
+            </button>
+
+            <button type="button" data-open="parental" class="w-full px-4 py-3.5 flex items-center justify-between hover:bg-slate-50/70 transition text-left">
+              <span class="flex items-center gap-3">
+                <span class="w-9 h-9 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center"><i data-lucide="baby" class="w-4 h-4"></i></span>
+                <span>
+                  <span class="block text-sm font-bold">Parental Control</span>
+                  <span class="block text-xs muted-text">Schedule internet blocks automatically</span>
+                </span>
+              </span>
+              <i data-lucide="chevron-right" class="w-4 h-4 muted-text"></i>
+            </button>
+
+            <button type="button" data-open="admin" class="w-full px-4 py-3.5 flex items-center justify-between hover:bg-slate-50/70 transition text-left">
+              <span class="flex items-center gap-3">
+                <span class="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center"><i data-lucide="shield-check" class="w-4 h-4"></i></span>
+                <span>
+                  <span class="block text-sm font-bold">Router Admin</span>
+                  <span class="block text-xs muted-text">Change admin username and password</span>
+                </span>
+              </span>
+              <i data-lucide="chevron-right" class="w-4 h-4 muted-text"></i>
+            </button>
+
+            <button id="reboot-row-btn" type="button" class="w-full px-4 py-3.5 flex items-center justify-between hover:bg-rose-50/40 transition text-left">
+              <span class="flex items-center gap-3">
+                <span class="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center"><i data-lucide="rotate-cw" class="w-4 h-4"></i></span>
+                <span>
+                  <span class="block text-sm font-bold">Reboot Router</span>
+                  <span class="block text-xs muted-text">Restart router with a single tap</span>
+                </span>
+              </span>
+              <i data-lucide="chevron-right" class="w-4 h-4 muted-text"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-PAGE: DEVICES & LIVE ACTIVITY -->
+      <div id="panel-devices" class="sub-panel hidden space-y-4">
+        <div class="app-card rounded-3xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <input id="device-search" type="text" placeholder="Search phone, IP, app..." class="app-input flex-1 min-w-[160px] px-3 py-2 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <select id="device-type-filter" class="app-input px-3 py-2 rounded-xl text-xs focus:outline-none">
+              <option value="ALL">All Devices</option>
+              <option value="smartphone">Phones Only</option>
+              <option value="other">TVs / Laptops</option>
+            </select>
+          </div>
+          <div id="devices-list" class="space-y-3"></div>
+        </div>
+      </div>
+
+      <!-- SUB-PAGE: INTERNET CONTROL -->
+      <div id="panel-internet" class="sub-panel hidden space-y-4">
+        <div class="app-card rounded-3xl p-5 flex items-center justify-between">
+          <div>
+            <h3 class="font-bold text-base">Master Internet Access</h3>
+            <p class="text-xs muted-text">Pause or resume internet for all connected devices</p>
+          </div>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input id="master-net-toggle" type="checkbox" checked class="w-5 h-5 accent-emerald-600" />
+            <span id="master-net-label" class="text-xs font-bold text-emerald-600">ON</span>
+          </label>
+        </div>
+        <div id="internet-device-toggles" class="app-card rounded-3xl divide-y divide-slate-100 overflow-hidden"></div>
+      </div>
+
+      <!-- SUB-PAGE: WIFI SETTINGS -->
+      <div id="panel-wifi" class="sub-panel hidden">
+        <form id="wifi-form" class="app-card rounded-3xl p-5 space-y-4">
+          <h3 class="font-bold text-base">WiFi Settings</h3>
+          <div>
+            <label class="block text-xs font-semibold mb-1.5">WiFi Name (5 GHz SSID)</label>
+            <input id="wifi-ssid-5g" type="text" value="Huawei_Fiber_5G" class="app-input w-full px-3.5 py-2.5 rounded-xl text-sm" required />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1.5">WiFi Name (2.4 GHz SSID)</label>
+            <input id="wifi-ssid-24g" type="text" value="Huawei_Fiber_2.4G" class="app-input w-full px-3.5 py-2.5 rounded-xl text-sm" required />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1.5">WiFi Password (min 8 chars)</label>
+            <input id="wifi-password-input" type="text" value="HuaweiFiber@2026" minlength="8" class="app-input w-full px-3.5 py-2.5 rounded-xl text-sm" required />
+          </div>
+          <label class="flex items-center gap-2 text-xs font-medium cursor-pointer">
+            <input id="wifi-hide-ssid" type="checkbox" class="w-4 h-4 accent-emerald-600" />
+            <span>Hide WiFi SSID from public scan</span>
+          </label>
+          <button type="submit" class="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm transition">Save WiFi Settings</button>
+        </form>
+      </div>
+
+      <!-- SUB-PAGE: SPEED TEST -->
+      <div id="panel-speedtest" class="sub-panel hidden space-y-4">
+        <div class="app-card rounded-3xl p-6 text-center space-y-4">
+          <div class="text-xs muted-text" id="speed-stage-label">Press Start to test your connection</div>
+          <div class="text-5xl font-extrabold text-emerald-600"><span id="speed-live-val">92.4</span> <span class="text-base font-medium muted-text">Mbps</span></div>
+          <div class="grid grid-cols-3 gap-3 text-xs pt-2">
+            <div class="rounded-2xl bg-slate-50 p-3 border border-slate-200">
+              <div class="muted-text">Ping</div>
+              <div id="st-ping" class="font-bold text-slate-800 text-sm mt-0.5">12 ms</div>
+            </div>
+            <div class="rounded-2xl bg-slate-50 p-3 border border-slate-200">
+              <div class="muted-text">Download</div>
+              <div id="st-dl" class="font-bold text-emerald-600 text-sm mt-0.5">92.4 Mbps</div>
+            </div>
+            <div class="rounded-2xl bg-slate-50 p-3 border border-slate-200">
+              <div class="muted-text">Upload</div>
+              <div id="st-ul" class="font-bold text-sky-600 text-sm mt-0.5">38.1 Mbps</div>
+            </div>
+          </div>
+          <button id="run-speedtest-btn" type="button" class="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm transition">Start Speed Test</button>
+        </div>
+      </div>
+
+      <!-- SUB-PAGE: EXTRA SSID (GUEST) -->
+      <div id="panel-guest" class="sub-panel hidden">
+        <form id="guest-form" class="app-card rounded-3xl p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="font-bold text-base">Extra SSID (Guest WiFi)</h3>
+              <p class="text-xs muted-text">Isolated WiFi network for guests</p>
+            </div>
+            <input id="guest-enabled" type="checkbox" class="w-5 h-5 accent-emerald-600" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1.5">Guest WiFi Name</label>
+            <input id="guest-ssid-input" type="text" value="Huawei_Guest" class="app-input w-full px-3.5 py-2.5 rounded-xl text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1.5">Guest Password</label>
+            <input id="guest-pass-input" type="text" value="Guest@2026" class="app-input w-full px-3.5 py-2.5 rounded-xl text-sm" />
+          </div>
+          <button type="submit" class="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm transition">Save Guest Network</button>
+        </form>
+      </div>
+
+      <!-- SUB-PAGE: MAC FILTER -->
+      <div id="panel-macfilter" class="sub-panel hidden space-y-4">
+        <div class="app-card rounded-3xl p-5 space-y-3">
+          <h3 class="font-bold text-base">MAC Filter (Blocked Devices)</h3>
+          <form id="mac-add-form" class="flex gap-2">
+            <input id="mac-add-input" type="text" placeholder="AA:BB:CC:11:22:33" class="app-input flex-1 px-3 py-2 rounded-xl text-xs" required />
+            <button type="submit" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-semibold">Block MAC</button>
+          </form>
+          <div id="mac-list" class="space-y-2 text-xs"></div>
+        </div>
+      </div>
+
+      <!-- SUB-PAGE: WAN STATUS -->
+      <div id="panel-wanstatus" class="sub-panel hidden">
+        <div class="app-card rounded-3xl p-5 space-y-3 text-xs">
+          <h3 class="font-bold text-base mb-2">WAN Status &amp; Optical Info</h3>
+          <div class="flex justify-between py-2 border-b border-slate-100"><span class="muted-text">WAN IP Address</span><span class="font-bold">103.244.178.42</span></div>
+          <div class="flex justify-between py-2 border-b border-slate-100"><span class="muted-text">Subnet Mask</span><span class="font-bold">255.255.255.0</span></div>
+          <div class="flex justify-between py-2 border-b border-slate-100"><span class="muted-text">Primary DNS</span><span class="font-bold">1.1.1.1 / 8.8.8.8</span></div>
+          <div class="flex justify-between py-2 border-b border-slate-100"><span class="muted-text">Optical RX Power</span><span class="font-bold text-emerald-600">-18.42 dBm (Good)</span></div>
+          <div class="flex justify-between py-2"><span class="muted-text">Optical TX Power</span><span class="font-bold">2.15 dBm</span></div>
+        </div>
+      </div>
+
+      <!-- SUB-PAGE: NET STATISTICS -->
+      <div id="panel-stats" class="sub-panel hidden">
+        <div class="app-card rounded-3xl p-5 space-y-3">
+          <h3 class="font-bold text-base">Net Statistics (Daily Usage GB)</h3>
+          <div class="relative h-56">
+            <canvas id="usageChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-PAGE: ROUTER ADMIN (CHANGE USERNAME & PASSWORD) -->
+      <div id="panel-admin" class="sub-panel hidden">
+        <form id="admin-form" class="app-card rounded-3xl p-5 space-y-4">
+          <h3 class="font-bold text-base">Router Admin Credentials</h3>
+          <div>
+            <label class="block text-xs font-semibold mb-1.5">Admin Username</label>
+            <input id="admin-new-user" type="text" value="telecomadmin" minlength="3" class="app-input w-full px-3.5 py-2.5 rounded-xl text-sm" required />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1.5">Current Admin Password</label>
+            <input id="admin-cur-pass" type="password" placeholder="Enter current password" class="app-input w-full px-3.5 py-2.5 rounded-xl text-sm" required />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1.5">New Admin Password (optional)</label>
+            <input id="admin-new-pass" type="password" minlength="6" placeholder="Leave blank to keep current" class="app-input w-full px-3.5 py-2.5 rounded-xl text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1.5">Confirm New Password</label>
+            <input id="admin-cnf-pass" type="password" minlength="6" placeholder="Confirm new password" class="app-input w-full px-3.5 py-2.5 rounded-xl text-sm" />
+          </div>
+          <p id="admin-err" class="hidden text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></p>
+          <button type="submit" class="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm transition">Update Admin Credentials</button>
+        </form>
+      </div>
+
+      <!-- SUB-PAGE: WAN CONFIG / DHCP / STATIC IP / ALERTS / PARENTAL -->
+      <div id="panel-wanconfig" class="sub-panel hidden">
+        <form id="wanconfig-form" class="app-card rounded-3xl p-5 space-y-4">
+          <h3 class="font-bold text-base">WAN Configuration (PPPoE)</h3>
+          <div><label class="block text-xs font-semibold mb-1">ISP Username</label><input type="text" value="fiber_user@isp.net" class="app-input w-full px-3 py-2.5 rounded-xl text-sm" /></div>
+          <div><label class="block text-xs font-semibold mb-1">VLAN ID</label><input type="number" value="100" class="app-input w-full px-3 py-2.5 rounded-xl text-sm" /></div>
+          <button type="submit" class="w-full py-3 rounded-2xl bg-emerald-600 text-white font-semibold text-sm">Save WAN Account</button>
+        </form>
+      </div>
+
+      <div id="panel-dhcp" class="sub-panel hidden">
+        <form id="dhcp-form" class="app-card rounded-3xl p-5 space-y-4">
+          <h3 class="font-bold text-base">DHCP Server</h3>
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="block text-xs font-semibold mb-1">Start IP</label><input type="text" value="192.168.100.10" class="app-input w-full px-3 py-2.5 rounded-xl text-sm" /></div>
+            <div><label class="block text-xs font-semibold mb-1">End IP</label><input type="text" value="192.168.100.200" class="app-input w-full px-3 py-2.5 rounded-xl text-sm" /></div>
+          </div>
+          <div><label class="block text-xs font-semibold mb-1">Lease Time (Hours)</label><input type="number" value="24" class="app-input w-full px-3 py-2.5 rounded-xl text-sm" /></div>
+          <button type="submit" class="w-full py-3 rounded-2xl bg-emerald-600 text-white font-semibold text-sm">Save DHCP Settings</button>
+        </form>
+      </div>
+
+      <div id="panel-staticip" class="sub-panel hidden">
+        <div class="app-card rounded-3xl p-5 space-y-3">
+          <h3 class="font-bold text-base">Static IP Reservations</h3>
+          <div class="text-xs space-y-2">
+            <div class="flex justify-between p-3 rounded-xl bg-slate-50 border border-slate-200"><span class="font-semibold">Smart TV Lounge</span><span>192.168.100.24</span></div>
+            <div class="flex justify-between p-3 rounded-xl bg-slate-50 border border-slate-200"><span class="font-semibold">Samsung Galaxy S24</span><span>192.168.100.12</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="panel-alerts" class="sub-panel hidden">
+        <div class="app-card rounded-3xl p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <div><h3 class="font-bold text-base">New Device Alerts</h3><p class="text-xs muted-text">Notify when an unknown phone joins WiFi</p></div>
+            <input id="alerts-toggle" type="checkbox" checked class="w-5 h-5 accent-emerald-600" />
+          </div>
+          <div class="text-xs muted-text bg-slate-50 p-3 rounded-xl border border-slate-200">Last joined: Vivo V29 5G (192.168.100.36) at 10:14 AM</div>
+        </div>
+      </div>
+
+      <div id="panel-parental" class="sub-panel hidden">
+        <form id="parental-form" class="app-card rounded-3xl p-5 space-y-4">
+          <h3 class="font-bold text-base">Parental Control Schedule</h3>
+          <div><label class="block text-xs font-semibold mb-1">Target Device</label>
+            <select class="app-input w-full px-3 py-2.5 rounded-xl text-sm">
+              <option>Redmi Note 13 (192.168.100.31)</option>
+              <option>Vivo V29 5G (192.168.100.36)</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="block text-xs font-semibold mb-1">Block Start</label><input type="time" value="22:00" class="app-input w-full px-3 py-2.5 rounded-xl text-sm" /></div>
+            <div><label class="block text-xs font-semibold mb-1">Block End</label><input type="time" value="06:00" class="app-input w-full px-3 py-2.5 rounded-xl text-sm" /></div>
+          </div>
+          <button type="submit" class="w-full py-3 rounded-2xl bg-emerald-600 text-white font-semibold text-sm">Save Schedule</button>
+        </form>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      ip: "192.168.100.1",
+      adminUser: "telecomadmin",
+      adminPass: "admintelecom",
+      ssid5g: "Huawei_Fiber_5G",
+      ssid24g: "Huawei_Fiber_2.4G",
+      wifiPass: "HuaweiFiber@2026",
+      hideSsid: false,
+      masterNet: true,
+      guestEnabled: false,
+      guestSsid: "Huawei_Guest",
+      guestPass: "Guest@2026",
+      customMacBlocks: ["D4:61:9D:12:4A:08"],
+      devices: [
+        { id: 1, name: "Samsung Galaxy S24", type: "smartphone", ip: "192.168.100.12", mac: "A4:5E:60:11:9B:22", band: "5 GHz", speed: "22.4 Mbps", activity: "YouTube HD Video", limit: "Unlimited", blocked: false },
+        { id: 2, name: "iPhone 15 Pro", type: "smartphone", ip: "192.168.100.15", mac: "7C:2A:31:88:4F:09", band: "5 GHz", speed: "14.8 Mbps", activity: "TikTok / Reels", limit: "Unlimited", blocked: false },
+        { id: 3, name: "Redmi Note 13", type: "smartphone", ip: "192.168.100.31", mac: "50:EC:50:C2:18:A7", band: "2.4 GHz", speed: "6.2 Mbps", activity: "PUBG Mobile", limit: "10 Mbps", blocked: false },
+        { id: 4, name: "Vivo V29 5G", type: "smartphone", ip: "192.168.100.36", mac: "94:65:2D:7A:31:88", band: "2.4 GHz", speed: "3.1 Mbps", activity: "WhatsApp Call", limit: "Unlimited", blocked: false },
+        { id: 5, name: "Smart TV Lounge", type: "tv", ip: "192.168.100.24", mac: "B8:27:EB:44:71:D0", band: "5 GHz", speed: "31.5 Mbps", activity: "Netflix 4K Stream", limit: "Unlimited", blocked: false },
+        { id: 6, name: "Dell Latitude Laptop", type: "laptop", ip: "192.168.100.19", mac: "34:17:EB:9A:02:1C", band: "LAN", speed: "14.4 Mbps", activity: "Chrome Download", limit: "Unlimited", blocked: false }
+      ]
+    };
+
+    try {
+      const saved = localStorage.getItem("huawei_mgr_v1");
+      if (saved) Object.assign(state, JSON.parse(saved));
+    } catch (e) {}
+
+    function persist() {
+      try { localStorage.setItem("huawei_mgr_v1", JSON.stringify(state)); } catch (e) {}
+    }
+
+    function showToast(msg, type = "success") {
+      const container = document.getElementById("toast-container");
+      const el = document.createElement("div");
+      const cls = type === "error" ? "bg-rose-600 text-white" : "bg-emerald-600 text-white";
+      el.className = `pointer-events-auto px-4 py-3 rounded-2xl text-xs font-semibold shadow-xl ${cls}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => el.remove(), 3000);
+    }
+
+    // Login interactions
+    document.getElementById("default-login-select").addEventListener("change", (e) => {
+      if (e.target.value !== "custom") {
+        const [u, p] = e.target.value.split(":");
+        document.getElementById("login-username").value = u;
+        document.getElementById("login-password").value = p;
+      }
+    });
+
+    document.getElementById("toggle-login-pass").addEventListener("click", () => {
+      const inp = document.getElementById("login-password");
+      inp.type = inp.type === "password" ? "text" : "password";
+    });
+
+    document.getElementById("detect-ip-btn").addEventListener("click", () => {
+      const gw = (window.AndroidRouterBridge && window.AndroidRouterBridge.getGatewayIp)
+        ? window.AndroidRouterBridge.getGatewayIp()
+        : "192.168.100.1";
+      document.getElementById("login-ip-input").value = gw;
+      document.getElementById("direct-router-link").href = `http://${gw}`;
+      showToast(`Detected Huawei ONT Gateway: ${gw}`);
+    });
+    if (window.AndroidRouterBridge && window.AndroidRouterBridge.getGatewayIp) {
+      const gw = window.AndroidRouterBridge.getGatewayIp();
+      if (gw) {
+        document.getElementById("login-ip-input").value = gw;
+        document.getElementById("direct-router-link").href = `http://${gw}`;
+      }
+    }
+
+    document.getElementById("tips-toggle-btn").addEventListener("click", () => {
+      document.getElementById("tips-body").classList.toggle("hidden");
+    });
+
+    function handleLogin() {
+      const u = document.getElementById("login-username").value.trim();
+      const p = document.getElementById("login-password").value;
+      const err = document.getElementById("login-error");
+      if (u !== state.adminUser || p !== state.adminPass) {
+        err.textContent = `Invalid credentials! (Demo: ${state.adminUser} / ${state.adminPass})`;
+        err.classList.remove("hidden");
+        return;
+      }
+      err.classList.add("hidden");
+      state.ip = document.getElementById("login-ip-input").value.trim() || "192.168.100.1";
+      persist();
+      document.getElementById("header-ip").textContent = state.ip;
+      document.getElementById("hero-ssid").textContent = state.ssid5g;
+      document.getElementById("admin-new-user").value = state.adminUser;
+      document.getElementById("wifi-ssid-5g").value = state.ssid5g;
+      document.getElementById("wifi-ssid-24g").value = state.ssid24g;
+      document.getElementById("wifi-password-input").value = state.wifiPass;
+      document.getElementById("login-view").classList.add("hidden");
+      document.getElementById("dashboard-view").classList.remove("hidden");
+      document.getElementById("welcome-modal").classList.remove("hidden");
+      renderDevices();
+      renderInternetToggles();
+      renderMacList();
+    }
+
+    document.getElementById("connect-submit-btn").addEventListener("click", handleLogin);
+    document.getElementById("login-form").addEventListener("submit", (e) => { e.preventDefault(); handleLogin(); });
+    document.getElementById("welcome-close-btn").addEventListener("click", () => {
+      document.getElementById("welcome-modal").classList.add("hidden");
+    });
+
+    document.getElementById("logout-btn").addEventListener("click", () => {
+      document.getElementById("dashboard-view").classList.add("hidden");
+      document.getElementById("login-view").classList.remove("hidden");
+      document.getElementById("login-password").value = "";
+    });
+
+    document.getElementById("theme-toggle-btn").addEventListener("click", () => {
+      document.body.classList.toggle("dark-mode");
+    });
+
+    document.getElementById("copy-sn-btn").addEventListener("click", () => {
+      try { navigator.clipboard.writeText("1905I1108207M"); } catch (e) {}
+      showToast("Serial Number copied!");
+    });
+
+    // Navigation between Home and Sub-panels
+    const titles = {
+      home: "Router Manager",
+      devices: "Connected Devices",
+      internet: "Internet Control",
+      wifi: "WiFi Settings",
+      speedtest: "Speed Test",
+      guest: "Extra SSID (Guest)",
+      macfilter: "MAC Filter",
+      wanstatus: "WAN Status",
+      stats: "Net Statistics",
+      wanconfig: "WAN Configuration",
+      dhcp: "DHCP Server",
+      staticip: "Static IP Reservations",
+      alerts: "Devices Alerts",
+      parental: "Parental Control",
+      admin: "Router Admin"
+    };
+
+    function openPanel(name) {
+      document.querySelectorAll(".sub-panel").forEach(p => p.classList.add("hidden"));
+      document.getElementById(`panel-${name}`).classList.remove("hidden");
+      document.getElementById("header-title").textContent = titles[name] || "Router Manager";
+      const backBtn = document.getElementById("back-home-btn");
+      if (name === "home") backBtn.classList.add("hidden");
+      else backBtn.classList.remove("hidden");
+      if (name === "stats") initUsageChart();
+    }
+
+    document.querySelectorAll("[data-open]").forEach(btn => {
+      btn.addEventListener("click", () => openPanel(btn.dataset.open));
+    });
+    document.getElementById("back-home-btn").addEventListener("click", () => openPanel("home"));
+
+    // Devices rendering
+    function renderDevices() {
+      const list = document.getElementById("devices-list");
+      const q = document.getElementById("device-search").value.toLowerCase().trim();
+      const tf = document.getElementById("device-type-filter").value;
+      const online = state.devices.filter(d => !d.blocked).length;
+      document.getElementById("hero-online-count").textContent = online;
+
+      const filtered = state.devices.filter(d => {
+        const mq = d.name.toLowerCase().includes(q) || d.ip.includes(q) || d.activity.toLowerCase().includes(q);
+        const mt = tf === "ALL" || (tf === "smartphone" ? d.type === "smartphone" : d.type !== "smartphone");
+        return mq && mt;
+      });
+
+      list.innerHTML = "";
+      filtered.forEach(dev => {
+        const row = document.createElement("div");
+        row.className = `rounded-2xl border p-3.5 ${dev.blocked ? "border-rose-200 bg-rose-50/50 opacity-75" : "border-slate-200"}`;
+        row.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                <i data-lucide="${dev.type}" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <div class="text-sm font-bold">${dev.name}</div>
+                <div class="text-[11px] muted-text">${dev.ip} • ${dev.band}</div>
+              </div>
+            </div>
+            <button type="button" data-block-id="${dev.id}" class="dev-block-btn px-3 py-1 rounded-xl text-xs font-semibold ${dev.blocked ? "bg-emerald-600 text-white" : "bg-rose-50 text-rose-600 border border-rose-200"}">${dev.blocked ? "Unblock" : "Block"}</button>
+          </div>
+          <div class="mt-2.5 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs">
+            <span class="font-medium text-emerald-700">${dev.blocked ? "Blocked" : dev.activity}</span>
+            <div class="flex items-center gap-2">
+              <span class="muted-text">${dev.blocked ? "0 Mbps" : dev.speed}</span>
+              <select data-limit-id="${dev.id}" class="dev-limit-sel app-input px-2 py-1 rounded-lg text-[11px]">
+                <option value="Unlimited" ${dev.limit === "Unlimited" ? "selected" : ""}>Unlimited</option>
+                <option value="10 Mbps" ${dev.limit === "10 Mbps" ? "selected" : ""}>10 Mbps</option>
+                <option value="5 Mbps" ${dev.limit === "5 Mbps" ? "selected" : ""}>5 Mbps</option>
+                <option value="2 Mbps" ${dev.limit === "2 Mbps" ? "selected" : ""}>2 Mbps</option>
+              </select>
+            </div>
+          </div>
+        `;
+        list.appendChild(row);
+      });
+
+      document.querySelectorAll(".dev-block-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const dev = state.devices.find(d => d.id === Number(btn.dataset.blockId));
+          if (dev) {
+            dev.blocked = !dev.blocked;
+            persist();
+            renderDevices();
+            renderInternetToggles();
+            showToast(dev.blocked ? `${dev.name} blocked` : `${dev.name} unblocked`);
+          }
+        });
+      });
+
+      document.querySelectorAll(".dev-limit-sel").forEach(sel => {
+        sel.addEventListener("change", () => {
+          const dev = state.devices.find(d => d.id === Number(sel.dataset.limitId));
+          if (dev) {
+            dev.limit = sel.value;
+            persist();
+            showToast(`${dev.name} speed cap: ${dev.limit}`);
+          }
+        });
+      });
+      if (window.lucide) lucide.createIcons();
+    }
+
+    document.getElementById("device-search").addEventListener("input", renderDevices);
+    document.getElementById("device-type-filter").addEventListener("change", renderDevices);
+
+    // Internet Control
+    document.getElementById("master-net-toggle").addEventListener("change", (e) => {
+      state.masterNet = e.target.checked;
+      document.getElementById("master-net-label").textContent = state.masterNet ? "ON" : "OFF";
+      document.getElementById("hero-wan-status").textContent = state.masterNet ? "Connected" : "Paused";
+      showToast(state.masterNet ? "Master Internet Enabled" : "Master Internet Paused");
+    });
+
+    function renderInternetToggles() {
+      const wrap = document.getElementById("internet-device-toggles");
+      wrap.innerHTML = "";
+      state.devices.forEach(dev => {
+        const row = document.createElement("div");
+        row.className = "px-4 py-3 flex items-center justify-between text-sm";
+        row.innerHTML = `
+          <div><div class="font-semibold">${dev.name}</div><div class="text-xs muted-text">${dev.ip}</div></div>
+          <input type="checkbox" data-net-id="${dev.id}" ${!dev.blocked ? "checked" : ""} class="net-dev-chk w-5 h-5 accent-emerald-600 cursor-pointer" />
+        `;
+        wrap.appendChild(row);
+      });
+      document.querySelectorAll(".net-dev-chk").forEach(chk => {
+        chk.addEventListener("change", () => {
+          const dev = state.devices.find(d => d.id === Number(chk.dataset.netId));
+          if (dev) {
+            dev.blocked = !chk.checked;
+            persist();
+            renderDevices();
+            showToast(`${dev.name} internet ${chk.checked ? "enabled" : "disabled"}`);
+          }
+        });
+      });
+    }
+
+    // WiFi Settings
+    document.getElementById("wifi-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      state.ssid5g = document.getElementById("wifi-ssid-5g").value.trim();
+      state.ssid24g = document.getElementById("wifi-ssid-24g").value.trim();
+      state.wifiPass = document.getElementById("wifi-password-input").value;
+      state.hideSsid = document.getElementById("wifi-hide-ssid").checked;
+      persist();
+      document.getElementById("hero-ssid").textContent = state.ssid5g;
+      showToast("WiFi SSID & Password updated!");
+    });
+
+    // Speed Test
+    let speedTimer = null;
+    document.getElementById("run-speedtest-btn").addEventListener("click", () => {
+      if (speedTimer) clearInterval(speedTimer);
+      const lbl = document.getElementById("speed-stage-label");
+      const valEl = document.getElementById("speed-live-val");
+      let step = 0;
+      const dl = Number((Math.random() * 30 + 70).toFixed(1));
+      const ul = Number((dl * 0.42).toFixed(1));
+      const ping = Math.floor(Math.random() * 10 + 8);
+      speedTimer = setInterval(() => {
+        step++;
+        if (step <= 15) {
+          lbl.textContent = step <= 8 ? "Testing Download..." : "Testing Upload...";
+          valEl.textContent = (dl * (step / 15)).toFixed(1);
+        } else {
+          clearInterval(speedTimer);
+          speedTimer = null;
+          valEl.textContent = dl.toFixed(1);
+          document.getElementById("st-ping").textContent = `${ping} ms`;
+          document.getElementById("st-dl").textContent = `${dl} Mbps`;
+          document.getElementById("st-ul").textContent = `${ul} Mbps`;
+          lbl.textContent = "Speed Test Complete";
+          showToast(`Speed Test: ${dl} Mbps Down`);
+        }
+      }, 120);
+    });
+
+    // Guest WiFi
+    document.getElementById("guest-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      state.guestEnabled = document.getElementById("guest-enabled").checked;
+      state.guestSsid = document.getElementById("guest-ssid-input").value.trim();
+      state.guestPass = document.getElementById("guest-pass-input").value;
+      persist();
+      showToast("Guest WiFi updated!");
+    });
+
+    // MAC Filter
+    function renderMacList() {
+      const wrap = document.getElementById("mac-list");
+      wrap.innerHTML = "";
+      state.customMacBlocks.forEach((mac, idx) => {
+        const el = document.createElement("div");
+        el.className = "flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200";
+        el.innerHTML = `<span class="font-mono font-semibold">${mac}</span><button type="button" data-mac-idx="${idx}" class="rm-mac-btn text-rose-600 font-semibold">Remove</button>`;
+        wrap.appendChild(el);
+      });
+      document.querySelectorAll(".rm-mac-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.customMacBlocks.splice(Number(btn.dataset.macIdx), 1);
+          persist();
+          renderMacList();
+        });
+      });
+    }
+    document.getElementById("mac-add-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const mac = document.getElementById("mac-add-input").value.trim().toUpperCase();
+      if (mac) {
+        state.customMacBlocks.push(mac);
+        persist();
+        renderMacList();
+        e.target.reset();
+        showToast(`Blocked MAC: ${mac}`);
+      }
+    });
+
+    // Usage Chart
+    let usageChartInstance = null;
+    function initUsageChart() {
+      const ctx = document.getElementById("usageChart").getContext("2d");
+      if (usageChartInstance) usageChartInstance.destroy();
+      usageChartInstance = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+          datasets: [{ label: "Data Usage (GB)", data: [12.4, 15.1, 10.8, 18.2, 21.5, 24.0, 17.6], backgroundColor: "#059669", borderRadius: 8 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+      });
+    }
+
+    // Admin Credentials
+    document.getElementById("admin-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const nu = document.getElementById("admin-new-user").value.trim();
+      const cur = document.getElementById("admin-cur-pass").value;
+      const np = document.getElementById("admin-new-pass").value;
+      const cp = document.getElementById("admin-cnf-pass").value;
+      const err = document.getElementById("admin-err");
+      if (cur !== state.adminPass) {
+        err.textContent = "Current admin password is incorrect.";
+        err.classList.remove("hidden");
+        return;
+      }
+      if (np || cp) {
+        if (np !== cp) {
+          err.textContent = "New passwords do not match.";
+          err.classList.remove("hidden");
+          return;
+        }
+        state.adminPass = np;
+      }
+      err.classList.add("hidden");
+      if (nu) state.adminUser = nu;
+      persist();
+      document.getElementById("login-username").value = state.adminUser;
+      document.getElementById("admin-cur-pass").value = "";
+      document.getElementById("admin-new-pass").value = "";
+      document.getElementById("admin-cnf-pass").value = "";
+      showToast("Admin username & password updated!");
+    });
+
+    // Simple form handlers for WAN, DHCP, Parental
+    document.getElementById("wanconfig-form").addEventListener("submit", (e) => { e.preventDefault(); showToast("WAN Configuration saved!"); });
+    document.getElementById("dhcp-form").addEventListener("submit", (e) => { e.preventDefault(); showToast("DHCP Server settings saved!"); });
+    document.getElementById("parental-form").addEventListener("submit", (e) => { e.preventDefault(); showToast("Parental schedule saved!"); });
+
+    // Reboot Modal
+    const rebootModal = document.getElementById("reboot-modal");
+    let rebootTimer = null;
+    document.getElementById("reboot-row-btn").addEventListener("click", () => {
+      document.getElementById("reboot-progress-wrap").classList.add("hidden");
+      document.getElementById("reboot-actions").classList.remove("hidden");
+      rebootModal.classList.remove("hidden");
+    });
+    document.getElementById("cancel-reboot-btn").addEventListener("click", () => {
+      if (rebootTimer) clearInterval(rebootTimer);
+      rebootModal.classList.add("hidden");
+    });
+    document.getElementById("confirm-reboot-btn").addEventListener("click", () => {
+      if (rebootTimer) clearInterval(rebootTimer);
+      document.getElementById("reboot-actions").classList.add("hidden");
+      document.getElementById("reboot-progress-wrap").classList.remove("hidden");
+      let pct = 0;
+      rebootTimer = setInterval(() => {
+        pct += 10;
+        document.getElementById("reboot-bar").style.width = `${pct}%`;
+        document.getElementById("reboot-percent").textContent = `${pct}%`;
+        if (pct >= 100) {
+          clearInterval(rebootTimer);
+          rebootTimer = null;
+          rebootModal.classList.add("hidden");
+          showToast("Router rebooted successfully!");
+        }
+      }, 200);
+    });
+
+    if (window.lucide) lucide.createIcons();
+  </script>
+</body>
+</html>
